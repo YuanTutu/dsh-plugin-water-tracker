@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>💧 喝水打卡</title>
+<style>
+  :root {
+    --bg: #f6f8fa;
+    --card: #ffffff;
+    --border: #d0d7de;
+    --text: #1f2328;
+    --muted: #59636e;
+    --accent: #2da44e;
+    --accent-hover: #2c974b;
+    --blue: #3aa0e8;
+    --radius: 12px;
+    --shadow: 0 4px 20px rgba(31, 35, 40, 0.08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .app {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 24px 16px 48px;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .title {
+    font-size: 22px;
+    font-weight: 700;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .goal-set {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .goal-set input {
+    width: 72px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 4px 8px;
+    font-size: 14px;
+    text-align: center;
+    background: #fff;
+    color: var(--text);
+  }
+  .goal-set input:focus { outline: 2px solid #bfe3ff; border-color: var(--blue); }
+
+  /* Tabs */
+  .tabs {
+    display: inline-flex;
+    background: #eaeef2;
+    border-radius: 10px;
+    padding: 4px;
+    margin-bottom: 16px;
+    gap: 4px;
+  }
+  .tab {
+    border: none;
+    background: transparent;
+    padding: 7px 18px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    transition: background .15s, color .15s;
+  }
+  .tab.active { background: var(--card); color: var(--text); box-shadow: 0 1px 2px rgba(31,35,40,.08); }
+
+  .panel { display: none; }
+  .panel.active { display: block; animation: fade .25s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    box-shadow: var(--shadow);
+  }
+
+  /* Cup */
+  .cup-stage { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .cup-svg { width: 220px; height: auto; }
+  .water {
+    transition: y .6s cubic-bezier(.4,0,.2,1), height .6s cubic-bezier(.4,0,.2,1);
+  }
+  #waterTop {
+    transition: cy .6s cubic-bezier(.4,0,.2,1);
+  }
+  .status-line { font-size: 16px; color: var(--muted); margin: 2px 0; }
+  .status-line b { color: var(--text); font-size: 20px; }
+  .progress-wrap { width: 100%; max-width: 320px; height: 8px; background: #eaeef2; border-radius: 999px; overflow: hidden; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, #7cc7ff, #3aa0e8); border-radius: 999px; transition: width .6s cubic-bezier(.4,0,.2,1); }
+  .message { font-size: 16px; font-weight: 600; min-height: 24px; text-align: center; }
+  .message.celebrate { color: #1a7f37; animation: pop .5s ease; }
+  @keyframes pop { 0% { transform: scale(.85); } 60% { transform: scale(1.08); } 100% { transform: scale(1); } }
+
+  /* Buttons */
+  .buttons { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 18px 0 6px; }
+  .drink-btn {
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 600;
+    padding: 12px 22px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background .15s, border-color .15s, transform .05s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .drink-btn:hover { background: #f3f6f8; border-color: #afb8c1; }
+  .drink-btn:active { transform: scale(.96); }
+  .drink-btn.custom-btn { border-style: dashed; color: var(--accent); border-color: #a5d6b4; }
+  .drink-btn.custom-btn:hover { background: #f0fff4; border-color: var(--accent); }
+
+  .custom-row { display: flex; gap: 8px; justify-content: center; align-items: center; margin: 10px 0; }
+  .custom-row input {
+    width: 120px; border: 1px solid var(--border); border-radius: 8px;
+    padding: 9px 10px; font-size: 14px; text-align: center; background: #fff; color: var(--text);
+  }
+  .custom-row input:focus { outline: 2px solid #bfe3ff; border-color: var(--blue); }
+  .custom-row button {
+    border: 1px solid var(--border); background: var(--card); color: var(--muted);
+    padding: 9px 16px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  .custom-row button:hover { background: #f3f6f8; }
+
+  .subtle-row { display: flex; gap: 8px; justify-content: center; margin-top: 14px; }
+  .subtle-btn {
+    border: none; background: transparent; color: var(--muted); font-size: 13px;
+    padding: 6px 10px; border-radius: 6px; cursor: pointer;
+  }
+  .subtle-btn:hover { background: #eaeef2; color: var(--text); }
+  .subtle-btn:disabled { opacity: .4; cursor: default; }
+
+  /* Heatmap */
+  .heatmap-scroll { overflow-x: auto; padding-bottom: 4px; }
+  .heatmap { position: relative; display: inline-block; padding: 0 4px; }
+  .heatmap-grid { display: flex; }
+  .heatmap-col { display: flex; flex-direction: column; gap: 2px; margin-right: 2px; }
+  .cell {
+    width: 10px; height: 10px; border-radius: 2px; background: #ebedf0; position: relative;
+  }
+  .cell.future { background: #f6f8fa; box-shadow: inset 0 0 0 1px #eaeef2; }
+  .cell.l1 { background: #9be9a8; }
+  .cell.l2 { background: #40c463; }
+  .cell.l3 { background: #30a14e; }
+  .cell.l4 { background: #216e39; }
+  .cell:hover { outline: 1.5px solid #1f2328; }
+
+  .heatmap-months { display: flex; margin-left: 32px; margin-bottom: 2px; font-size: 10px; color: var(--muted); height: 14px; position: relative; }
+  .heatmap-months span { position: absolute; transform: translateX(-2px); }
+  .heatmap-body { display: flex; }
+  .heatmap-days { display: flex; flex-direction: column; gap: 2px; width: 28px; margin-right: 4px; font-size: 10px; color: var(--muted); }
+  .heatmap-days span { height: 10px; line-height: 10px; }
+
+  .heatmap-legend { display: flex; align-items: center; justify-content: flex-end; gap: 4px; margin-top: 10px; font-size: 11px; color: var(--muted); }
+  .heatmap-legend .cell { width: 10px; height: 10px; }
+
+  .heatmap-summary { margin-top: 14px; font-size: 14px; color: var(--muted); }
+
+  /* Tooltip */
+  .tooltip {
+    position: fixed; z-index: 999; pointer-events: none;
+    background: #1f2328; color: #fff; font-size: 12px; line-height: 1.5;
+    padding: 6px 9px; border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,.2);
+    white-space: nowrap; opacity: 0; transition: opacity .08s; transform: translate(-50%, -110%);
+  }
+  .tooltip.show { opacity: 1; }
+
+  @media (max-width: 520px) {
+    .header { justify-content: center; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="header">
+    <h1 class="title">💧 喝水打卡</h1>
+    <div class="goal-set">
+      <span>每日目标</span>
+      <input id="goalInput" type="number" min="1" step="50" value="1000">
+      <span>ml</span>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="today">今日打卡</button>
+    <button class="tab" data-tab="heatmap">饮水热力图</button>
+  </div>
+
+  <section id="panel-today" class="panel active">
+    <div class="card cup-stage">
+      <svg class="cup-svg" viewBox="0 0 220 270" aria-label="水杯">
+        <defs>
+          <linearGradient id="waterGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#8fd0ff"/>
+            <stop offset="1" stop-color="#3aa0e8"/>
+          </linearGradient>
+          <clipPath id="cupClip">
+            <path d="M48 56 L172 56 L172 224 Q172 238 158 238 L62 238 Q48 238 48 224 Z"/>
+          </clipPath>
+        </defs>
+        <!-- 杯身：上下等宽圆柱、平口、圆底 -->
+        <path d="M44 52 L176 52 L176 222 Q176 238 160 238 L60 238 Q44 238 44 222 Z" fill="#ffffff" fill-opacity="0.42" stroke="#9db9cf" stroke-width="2.5" stroke-linejoin="round"/>
+        <!-- 水：等宽矩形，顶部平面，随饮水量下降，不会溢出 -->
+        <rect class="water" id="water" x="48" y="56" width="124" height="182" fill="url(#waterGrad)" clip-path="url(#cupClip)"/>
+        <!-- 水面高光（与杯身等宽的细椭圆） -->
+        <ellipse id="waterTop" cx="110" cy="56" rx="62" ry="4" fill="#bfe6ff" fill-opacity="0.9"/>
+      </svg>
+      <div class="status-line">已喝 <b id="consumedText">0</b> / <span id="goalText">1000</span> ml</div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div class="message" id="message">今天也要记得喝水哦 💧</div>
+    </div>
+
+    <div class="card" style="margin-top:16px;">
+      <div class="buttons" id="buttons">
+        <button class="drink-btn" data-amt="100">💧 100 ml</button>
+        <button class="drink-btn" data-amt="300">🥤 300 ml</button>
+        <button class="drink-btn" data-amt="500">🫖 500 ml</button>
+      </div>
+      <div class="custom-row">
+        <input id="customInput" type="number" min="1" step="10" placeholder="自定义 ml">
+        <button id="addCustomBtn">添加</button>
+      </div>
+      <div class="subtle-row">
+        <button class="subtle-btn" id="undoBtn">↩ 撤销上次</button>
+        <button class="subtle-btn" id="resetBtn">↺ 重置今日</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="panel-heatmap" class="panel">
+    <div class="card">
+      <div class="heatmap-scroll">
+        <div id="heatmap"></div>
+      </div>
+      <div class="heatmap-legend">
+        <span>Less</span>
+        <span class="cell"></span>
+        <span class="cell l1"></span>
+        <span class="cell l2"></span>
+        <span class="cell l3"></span>
+        <span class="cell l4"></span>
+        <span>More</span>
+      </div>
+      <div class="heatmap-summary" id="heatmapSummary"></div>
+    </div>
+  </section>
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var STORAGE_KEY = "water-tracker-v1";
+  var ENCOURAGE = [
+    "喝饱了！",
+    "今日目标达成，太棒了！🎉",
+    "水分充足，身体满分！💪",
+    "完美收官，记得继续坚持！",
+    "给身体补满水啦，真棒！💙",
+    "达标！今天也好好爱自己～"
+  ];
+
+  // ---------- state ----------
+  function blankState() {
+    return { goal: 1000, records: {}, entries: [], custom: 0 };
+  }
+  function load() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+      if (!raw || typeof raw !== "object") return blankState();
+      return {
+        goal: isFinite(raw.goal) && raw.goal > 0 ? raw.goal : 1000,
+        records: raw.records && typeof raw.records === "object" ? raw.records : {},
+        entries: Array.isArray(raw.entries) ? raw.entries : [],
+        custom: isFinite(raw.custom) && raw.custom > 0 ? raw.custom : 0
+      };
+    } catch (e) {
+      return blankState();
+    }
+  }
+  function save() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+  function dateStr(d) {
+    var y = d.getFullYear();
+    var m = String(d.getMonth() + 1).padStart(2, "0");
+    var day = String(d.getDate()).padStart(2, "0");
+    return y + "-" + m + "-" + day;
+  }
+  function todayKey() { return dateStr(new Date()); }
+
+  var state = load();
+
+  // ---------- helpers ----------
+  function $id(id) { return document.getElementById(id); }
+  function consumedToday() {
+    var v = state.records[todayKey()];
+    return isFinite(v) && v > 0 ? v : 0;
+  }
+  function remaining() { return Math.max(0, state.goal - consumedToday()); }
+  function level() { return state.goal > 0 ? Math.max(0, Math.min(1, remaining() / state.goal)) : 1; }
+  function ratio() { return state.goal > 0 ? consumedToday() / state.goal : 0; }
+
+  // ---------- cup ----------
+  var RIM_Y = 56, BOTTOM_Y = 238, INNER_H = BOTTOM_Y - RIM_Y; // 182
+  function renderCup() {
+    var lv = level();
+    var topY = RIM_Y + (1 - lv) * INNER_H;
+    var h = lv * INNER_H;
+    var water = $id("water");
+    water.style.y = topY;
+    water.style.height = h;
+    var top = $id("waterTop");
+    top.style.cy = topY + 2;
+
+    var consumed = consumedToday();
+    $id("consumedText").textContent = String(consumed);
+    $id("goalText").textContent = String(state.goal);
+    $id("progressBar").style.width = Math.min(100, (ratio() * 100)) + "%";
+    $id("goalInput").value = String(state.goal);
+
+    var msg = $id("message");
+    if (consumed <= 0) {
+      msg.textContent = "今天也要记得喝水哦 💧";
+      msg.className = "message";
+    } else if (consumed >= state.goal) {
+      msg.textContent = ENCOURAGE[Math.floor(Math.random() * ENCOURAGE.length)];
+      msg.className = "message celebrate";
+    } else {
+      var left = state.goal - consumed;
+      var pct = Math.round(ratio() * 100);
+      msg.textContent = "已喝 " + pct + "%，还差 " + left + " ml 达标，继续加油！";
+      msg.className = "message";
+    }
+  }
+
+  // ---------- buttons ----------
+  function renderButtons() {
+    var wrap = $id("buttons");
+    var preset = wrap.querySelectorAll(".preset");
+    preset.forEach(function (b) { b.remove(); });
+    var customBtn = wrap.querySelector(".custom-btn");
+    if (customBtn) customBtn.remove();
+
+    if (state.custom > 0) {
+      var b = document.createElement("button");
+      b.className = "drink-btn custom-btn";
+      b.setAttribute("data-amt", String(state.custom));
+      b.textContent = "✏️ " + state.custom + " ml";
+      wrap.appendChild(b);
+    }
+    // keep custom last but visually distinct; presets stay in DOM already
+  }
+
+  function addWater(ml) {
+    if (!isFinite(ml) || ml <= 0) return;
+    var k = todayKey();
+    state.records[k] = (state.records[k] || 0) + ml;
+    state.entries.push({ date: k, amt: ml });
+    save();
+    renderCup();
+    renderHeatmap();
+    pulse();
+  }
+
+  function undo() {
+    if (state.entries.length === 0) return;
+    var last = state.entries.pop();
+    var v = (state.records[last.date] || 0) - last.amt;
+    if (v <= 0) delete state.records[last.date]; else state.records[last.date] = v;
+    save();
+    renderCup();
+    renderHeatmap();
+  }
+
+  function resetToday() {
+    var k = todayKey();
+    delete state.records[k];
+    state.entries = state.entries.filter(function (e) { return e.date !== k; });
+    save();
+    renderCup();
+    renderHeatmap();
+  }
+
+  function pulse() {
+    var svg = document.querySelector(".cup-svg");
+    svg.style.animation = "none";
+    void svg.offsetWidth;
+    svg.style.animation = "pop .4s ease";
+  }
+
+  // ---------- heatmap ----------
+  var LEVEL_COLORS = ["", "l1", "l2", "l3", "l4"];
+  function levelFor(ml) {
+    var r = state.goal > 0 ? ml / state.goal : 0;
+    if (r <= 0) return 0;
+    if (r <= 0.25) return 1;
+    if (r <= 0.5) return 2;
+    if (r <= 0.75) return 3;
+    return 4;
+  }
+
+  var MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  var DAY_LABELS = [null, "Mon", null, "Wed", null, "Fri", null]; // index = getDay() (0=Sun)
+
+  function buildHeatmap() {
+    var WEEKS = 52;
+    var today = new Date();
+    var currentWeekSunday = new Date(today);
+    currentWeekSunday.setDate(today.getDate() - today.getDay());
+    var start = new Date(currentWeekSunday);
+    start.setDate(start.getDate() - (WEEKS - 1) * 7);
+
+    var root = $id("heatmap");
+    root.innerHTML = "";
+
+    // month labels + columns
+    var months = document.createElement("div");
+    months.className = "heatmap-months";
+    var body = document.createElement("div");
+    body.className = "heatmap-body";
+
+    var days = document.createElement("div");
+    days.className = "heatmap-days";
+    for (var d = 0; d < 7; d++) {
+      var sp = document.createElement("span");
+      sp.textContent = DAY_LABELS[d] || "";
+      days.appendChild(sp);
+    }
+    body.appendChild(days);
+
+    var grid = document.createElement("div");
+    grid.className = "heatmap-grid";
+    body.appendChild(grid);
+
+    var prevMonth = -1;
+    var monthWidth = 0;
+    var monthMarks = []; // {colIndex, label}
+
+    for (var col = 0; col < WEEKS; col++) {
+      var colEl = document.createElement("div");
+      colEl.className = "heatmap-col";
+      var colMonth = -1;
+      for (var row = 0; row < 7; row++) {
+        var date = new Date(start);
+        date.setDate(start.getDate() + col * 7 + row);
+        var key = dateStr(date);
+        var cell = document.createElement("div");
+        cell.className = "cell";
+        var isFuture = date > today;
+        if (isFuture) {
+          cell.className = "cell future";
+        } else {
+          var ml = state.records[key] || 0;
+          var lv = levelFor(ml);
+          if (lv > 0) cell.className = "cell " + LEVEL_COLORS[lv];
+        }
+        cell.setAttribute("data-date", key);
+        cell.setAttribute("data-ml", String(state.records[key] || 0));
+        cell.setAttribute("data-future", isFuture ? "1" : "0");
+        colEl.appendChild(cell);
+
+        if (row === 0) colMonth = date.getMonth();
+      }
+      grid.appendChild(colEl);
+
+      if (colMonth !== prevMonth) {
+        monthMarks.push({ col: col, label: MONTHS[colMonth] });
+        prevMonth = colMonth;
+      }
+    }
+
+    // position month labels absolutely relative to columns
+    var gridLeft = 32; // 28px 星期列 + 4px 间距
+    monthMarks.forEach(function (m) {
+      var label = document.createElement("span");
+      label.textContent = m.label;
+      label.style.left = (m.col * 12) + "px";
+      months.appendChild(label);
+    });
+    months.style.marginLeft = gridLeft + "px";
+
+    root.appendChild(months);
+    root.appendChild(body);
+    return { today: today, start: start };
+  }
+
+  function renderHeatmap() {
+    buildHeatmap();
+    renderSummary();
+  }
+
+  function renderSummary() {
+    var sum = 0, met = 0, active = 0;
+    var today = new Date();
+    var currentWeekSunday = new Date(today);
+    currentWeekSunday.setDate(today.getDate() - today.getDay());
+    var start = new Date(currentWeekSunday);
+    start.setDate(start.getDate() - 51 * 7);
+    for (var i = 0; i < 365; i++) {
+      var d = new Date(start);
+      d.setDate(start.getDate() + i);
+      if (d > today) break;
+      var key = dateStr(d);
+      var ml = state.records[key] || 0;
+      if (ml > 0) {
+        active++;
+        sum += ml;
+        if (ml >= state.goal) met++;
+      }
+    }
+    $id("heatmapSummary").textContent =
+      "过去一年：累计喝水 " + sum + " ml，活跃打卡 " + active + " 天，达标 " + met + " 天。";
+  }
+
+  // ---------- tooltip ----------
+  function bindTooltip() {
+    var tip = $id("tooltip");
+    document.addEventListener("mousemove", function (e) {
+      var cell = e.target.closest ? e.target.closest(".cell") : null;
+      if (!cell || !cell.getAttribute("data-date") || cell.getAttribute("data-future") === "1") {
+        tip.classList.remove("show");
+        return;
+      }
+      var ml = Number(cell.getAttribute("data-ml")) || 0;
+      var r = state.goal > 0 ? Math.round(ml / state.goal * 100) : 0;
+      tip.textContent = cell.getAttribute("data-date") + " · " + ml + " ml · " + r + "%";
+      tip.classList.add("show");
+      var x = e.clientX, y = e.clientY;
+      var tw = tip.offsetWidth, th = tip.offsetHeight;
+      var left = Math.min(x, window.innerWidth - tw - 8);
+      var top = y - th - 10;
+      if (top < 8) top = y + 14;
+      tip.style.left = left + "px";
+      tip.style.top = top + "px";
+    });
+  }
+
+  // ---------- tabs ----------
+  function bindTabs() {
+    document.querySelectorAll(".tab").forEach(function (t) {
+      t.addEventListener("click", function () {
+        document.querySelectorAll(".tab").forEach(function (x) { x.classList.remove("active"); });
+        document.querySelectorAll(".panel").forEach(function (x) { x.classList.remove("active"); });
+        t.classList.add("active");
+        var name = t.getAttribute("data-tab");
+        $id("panel-" + name).classList.add("active");
+        if (name === "heatmap") renderHeatmap();
+      });
+    });
+  }
+
+  // ---------- events ----------
+  function bindEvents() {
+    $id("buttons").addEventListener("click", function (e) {
+      var btn = e.target.closest(".drink-btn");
+      if (!btn) return;
+      addWater(Number(btn.getAttribute("data-amt")));
+    });
+
+    $id("addCustomBtn").addEventListener("click", function () {
+      var v = Number($id("customInput").value);
+      if (!isFinite(v) || v <= 0) return;
+      state.custom = Math.round(v);
+      save();
+      $id("customInput").value = "";
+      renderButtons();
+    });
+    $id("customInput").addEventListener("keydown", function (e) {
+      if (e.key === "Enter") $id("addCustomBtn").click();
+    });
+
+    $id("undoBtn").addEventListener("click", undo);
+    $id("resetBtn").addEventListener("click", function () {
+      if (confirm("确定要重置今天的饮水记录吗？")) resetToday();
+    });
+
+    $id("goalInput").addEventListener("change", function () {
+      var v = Number(this.value);
+      if (!isFinite(v) || v <= 0) { this.value = String(state.goal); return; }
+      state.goal = Math.round(v);
+      save();
+      renderCup();
+      renderHeatmap();
+    });
+  }
+
+  // ---------- init ----------
+  renderButtons();
+  renderCup();
+  bindTabs();
+  bindEvents();
+  bindTooltip();
+})();
+</script>
+</body>
+</html>

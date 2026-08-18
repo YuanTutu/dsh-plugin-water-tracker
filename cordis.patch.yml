@@ -1,0 +1,6 @@
+# 将喝水打卡插件插入 profile 的 Loader 配置树。
+# host 侧入口为包 main（lib/index.js）；client 侧由 package.json 的
+# dsh.client + exports["./client"] 自动发现并注入 web 外壳。
+- insert:
+    - id: water-tracker
+      name: dsh-plugin-water-tracker
